@@ -1,0 +1,2305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VortexBank - Project Specifications & File Explorer</title>
+  <!-- Outfit & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-primary: #080c16;
+      --bg-secondary: #0d1527;
+      --glass-bg: rgba(255, 255, 255, 0.03);
+      --glass-bg-hover: rgba(255, 255, 255, 0.06);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-border-focus: rgba(255, 255, 255, 0.2);
+      
+      --primary: #9d4edf;
+      --primary-glow: rgba(157, 78, 223, 0.4);
+      --secondary: #00f2fe;
+      --secondary-glow: rgba(0, 242, 254, 0.4);
+      
+      --success: #10b981;
+      --success-glow: rgba(16, 185, 129, 0.3);
+      --danger: #f43f5e;
+      --danger-glow: rgba(244, 63, 94, 0.3);
+      --warning: #f59e0b;
+      --warning-glow: rgba(245, 158, 11, 0.3);
+      
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.7);
+      --text-muted: rgba(255, 255, 255, 0.45);
+      
+      --font-family: 'Outfit', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --transition-speed: 0.3s;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Background Glow Orbs */
+    .bg-glow-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: radial-gradient(circle at 10% 20%, var(--bg-secondary) 0%, var(--bg-primary) 90%);
+    }
+
+    .glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(150px);
+      opacity: 0.15;
+      animation: orb-float 25s infinite alternate ease-in-out;
+    }
+
+    .orb-1 {
+      width: 400px;
+      height: 400px;
+      background: var(--primary);
+      top: -100px;
+      right: -100px;
+    }
+
+    .orb-2 {
+      width: 500px;
+      height: 500px;
+      background: var(--secondary);
+      bottom: -150px;
+      left: -150px;
+      animation-duration: 30s;
+    }
+
+    .orb-3 {
+      width: 300px;
+      height: 300px;
+      background: #ff007f;
+      top: 50%;
+      left: 40%;
+      opacity: 0.06;
+      animation-duration: 20s;
+    }
+
+    @keyframes orb-float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(60px, 80px) scale(1.15); }
+    }
+
+    /* Header & Navigation Bar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(8, 12, 22, 0.7);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .nav-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 15px 25px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.6rem;
+      letter-spacing: 1px;
+      text-decoration: none;
+      background: linear-gradient(135deg, var(--text-primary) 0%, var(--secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-dot {
+      color: var(--primary);
+      display: inline-block;
+      text-shadow: 0 0 10px var(--primary-glow);
+    }
+
+    .brand-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      border-left: 1px solid var(--glass-border);
+      padding-left: 12px;
+      margin-left: 5px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 15px;
+    }
+
+    .nav-tab {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-family);
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 8px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all var(--transition-speed);
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: var(--glass-bg-hover);
+    }
+
+    .nav-tab.active {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 0 5px rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+    }
+
+    /* Main Container Grid */
+    main {
+      flex: 1;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 30px 25px;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    /* Layout Configurations */
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Card Panels */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+      margin-bottom: 25px;
+    }
+
+    .glass-card-title {
+      font-size: 1.5rem;
+      margin-bottom: 15px;
+      background: linear-gradient(135deg, #ffffff 0%, var(--secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    p.card-desc {
+      color: var(--text-secondary);
+      margin-bottom: 25px;
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+
+    /* Grid Layout for Explorer */
+    .explorer-layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 30px;
+      min-height: 650px;
+    }
+
+    @media (max-width: 1000px) {
+      .explorer-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Left Sidebar: Search & Tree */
+    .explorer-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      outline: none;
+      transition: all var(--transition-speed);
+      font-family: var(--font-family);
+    }
+
+    .search-box:focus {
+      border-color: var(--secondary);
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: 0 0 15px var(--secondary-glow);
+    }
+
+    /* Folder Tree CSS */
+    .tree-container {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 520px;
+      padding-right: 5px;
+    }
+
+    .tree-node {
+      margin-left: 15px;
+      user-select: none;
+    }
+
+    .tree-root {
+      margin-left: 0;
+    }
+
+    .tree-folder {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-weight: 500;
+      transition: background-color 0.2s;
+    }
+
+    .tree-folder:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .tree-folder::before {
+      content: '📁';
+      font-size: 0.95rem;
+    }
+
+    .tree-folder.open::before {
+      content: '📂';
+    }
+
+    .tree-file {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      margin-left: 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all 0.2s;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+    }
+
+    .tree-file:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tree-file.selected {
+      background: rgba(157, 78, 223, 0.12);
+      border: 1px solid rgba(157, 78, 223, 0.25);
+      color: #d8b4fe;
+    }
+
+    .tree-file::before {
+      content: '📄';
+      font-size: 0.85rem;
+      opacity: 0.7;
+    }
+
+    .tree-children {
+      display: none;
+    }
+
+    .tree-children.open {
+      display: block;
+    }
+
+    /* Right Details Panel */
+    .explorer-details {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .details-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      gap: 20px;
+      opacity: 0;
+      animation: fadeIn 0.3s ease forwards;
+    }
+
+    .details-placeholder {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+      min-height: 400px;
+      text-align: center;
+      color: var(--text-muted);
+      border: 2px dashed var(--glass-border);
+      border-radius: 16px;
+      padding: 40px;
+    }
+
+    .details-placeholder svg {
+      width: 64px;
+      height: 64px;
+      stroke: var(--text-muted);
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+
+    .details-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--glass-border);
+      padding-bottom: 15px;
+    }
+
+    .details-file-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .details-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 50px;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-backend { background: rgba(157, 78, 223, 0.15); border: 1px solid rgba(157, 78, 223, 0.3); color: #c084fc; }
+    .badge-frontend { background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--secondary); }
+    .badge-root { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--glass-border); color: #ffffff; }
+
+    .details-section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--secondary);
+      margin-bottom: 8px;
+    }
+
+    .details-desc-box {
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .meta-card {
+      background: rgba(255, 255, 255, 0.015);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .meta-list {
+      list-style: none;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .meta-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-secondary);
+    }
+
+    .meta-list li::before {
+      content: '⚡';
+      color: var(--primary);
+      font-size: 0.75rem;
+    }
+
+    .meta-list.exports li::before {
+      content: '📦';
+      color: var(--secondary);
+    }
+
+    /* Overview Section Cards */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 25px;
+      margin-bottom: 30px;
+    }
+
+    .overview-card {
+      background: rgba(255, 255, 255, 0.015);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform var(--transition-speed);
+    }
+
+    .overview-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .overview-icon {
+      font-size: 2rem;
+      margin-bottom: 5px;
+    }
+
+    .overview-card h3 {
+      font-size: 1.1rem;
+      color: var(--text-primary);
+    }
+
+    .overview-card p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* API Docs Styling */
+    .api-endpoint {
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 15px;
+    }
+
+    .api-header {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 12px 20px;
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .api-header:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .api-method {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .method-get { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; }
+    .method-post { background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--secondary); }
+    .method-put { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: var(--warning); }
+    .method-delete { background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); color: var(--danger); }
+
+    .api-path {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+    }
+
+    .api-summary {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-left: auto;
+    }
+
+    .api-details {
+      display: none;
+      padding: 20px;
+      border-top: 1px solid var(--glass-border);
+      background: rgba(0, 0, 0, 0.15);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .api-details.open {
+      display: block;
+    }
+
+    .api-section {
+      margin-bottom: 15px;
+    }
+
+    .api-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .api-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .api-payload {
+      background: #040810;
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: #9cdcfe;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+
+    /* DB Schema Grid */
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 25px;
+    }
+
+    .schema-card {
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .schema-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--glass-border);
+      padding-bottom: 12px;
+      margin-bottom: 15px;
+    }
+
+    .schema-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--secondary);
+    }
+
+    .schema-field-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .schema-field {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.015);
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .field-name-type {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .field-name {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .field-type {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #c084fc;
+    }
+
+    .field-rules {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      text-align: right;
+      max-width: 200px;
+    }
+
+    .schema-hook {
+      margin-top: 15px;
+      background: rgba(157, 78, 223, 0.05);
+      border: 1px solid rgba(157, 78, 223, 0.15);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+    }
+
+    /* Architecture Visual Diagram */
+    .arch-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+      align-items: center;
+      margin: 40px 0;
+    }
+
+    .arch-step {
+      width: 100%;
+      max-width: 800px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      transition: all 0.3s;
+    }
+
+    .arch-step:hover {
+      border-color: rgba(255, 255, 255, 0.15);
+      transform: scale(1.01);
+    }
+
+    .arch-step-num {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+      color: var(--bg-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      box-shadow: 0 0 10px rgba(0, 242, 254, 0.4);
+    }
+
+    .arch-step-text h3 {
+      font-size: 1.1rem;
+      margin-bottom: 4px;
+    }
+
+    .arch-step-text p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .arch-arrow {
+      font-size: 1.5rem;
+      color: var(--secondary);
+      animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(6px); }
+    }
+
+    /* System Tags and Highlights */
+    .tag-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--glass-border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Animated Glowing Background Orbs -->
+  <div class="bg-glow-container">
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+    <div class="glow-orb orb-3"></div>
+  </div>
+
+  <!-- Header Section -->
+  <header>
+    <div class="nav-container">
+      <a href="#" class="brand">
+        VortexBank<span class="brand-dot">.</span>
+        <span class="brand-sub">System Documentation & Specifications</span>
+      </a>
+      <div class="nav-links">
+        <button class="nav-tab active" onclick="switchTab('overview')">Overview</button>
+        <button class="nav-tab" onclick="switchTab('explorer')">File Explorer</button>
+        <button class="nav-tab" onclick="switchTab('architecture')">Architecture</button>
+        <button class="nav-tab" onclick="switchTab('api')">API Console</button>
+        <button class="nav-tab" onclick="switchTab('schemas')">Database Schemas</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Body -->
+  <main>
+
+    <!-- TAB 1: OVERVIEW -->
+    <div id="overview" class="tab-content active">
+      <div class="glass-card">
+        <h2 class="glass-card-title">Project Overview</h2>
+        <p class="card-desc">
+          <strong>VortexBank</strong> is a modern, full-stack online banking system designed and built with a premium glassmorphic interface and a secure service layer. It follows the <strong>MERN (MongoDB, Express, React, Node)</strong> architectural pattern, integrating robust API endpoints with a secure user session management system. 
+        </p>
+
+        <div class="overview-grid">
+          <div class="overview-card">
+            <div class="overview-icon">💻</div>
+            <h3>Vite + React Client</h3>
+            <p>Built with React 18, React Router for client routing, and Axios for handling asynchronous backend communications.</p>
+          </div>
+          <div class="overview-card">
+            <div class="overview-icon">⚙️</div>
+            <h3>Express & Node Server</h3>
+            <p>RESTful API utilizing MVC structure with centralized global error handling, asynchronous error processing, and robust routing.</p>
+          </div>
+          <div class="overview-card">
+            <div class="overview-icon">🗄️</div>
+            <h3>MongoDB & Mongoose</h3>
+            <p>Mongoose schemas with strict validations, password hashing hooks, and support for dual configurations (production vs in-memory server).</p>
+          </div>
+          <div class="overview-card">
+            <div class="overview-icon">🔑</div>
+            <h3>JWT Security Layer</h3>
+            <p>Stateless session authentication with auto-injecting request headers and granular role restrictions (e.g. standard user vs administrator).</p>
+          </div>
+        </div>
+
+        <div class="glass-card-title" style="font-size: 1.25rem; margin-top: 10px;">Primary Features</div>
+        <ul style="margin-left: 20px; line-height: 1.8; color: var(--text-secondary); margin-bottom: 25px;">
+          <li><strong>Real-time Account Actions:</strong> Secure deposit, withdrawal, and internal transfers between registered accounts.</li>
+          <li><strong>Starter Balance:</strong> Auto-provisions a savings account with a ₹1,000 credit upon user registration.</li>
+          <li><strong>Unified Audit Ledger:</strong> Tracks transactional histories, logging sender/receiver accounts, descriptions, and statuses.</li>
+          <li><strong>Administrative Control panel:</strong> Administrators can inspect all registered user accounts and audit the global registry of transactions.</li>
+          <li><strong>Zero-Config Run Mode:</strong> Uses <code>mongodb-memory-server</code> to instantly host a temporary database in memory if no external URI is provided.</li>
+        </ul>
+      </div>
+
+      <div class="glass-card">
+        <h2 class="glass-card-title">Development Scripts</h2>
+        <p class="card-desc">The project structure uses workspaces, allowing you to build, install, and run the client and API servers concurrently from the root directory.</p>
+        
+        <table style="width: 100%; border-collapse: collapse; text-align: left;" class="glass-table">
+          <thead>
+            <tr>
+              <th style="width: 25%;">Command</th>
+              <th style="width: 20%;">Scope</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code style="font-family: var(--font-mono); color: var(--secondary);">npm run install-all</code></td>
+              <td>Root Project</td>
+              <td>Installs node dependencies recursively for both <code>backend/</code> and <code>frontend/</code> subdirectories.</td>
+            </tr>
+            <tr>
+              <td><code style="font-family: var(--font-mono); color: var(--secondary);">npm run dev</code></td>
+              <td>Root Project</td>
+              <td>Launches both backend Express API and Vite React server concurrently in development mode.</td>
+            </tr>
+            <tr>
+              <td><code style="font-family: var(--font-mono); color: var(--secondary);">npm run backend</code></td>
+              <td>Backend Service</td>
+              <td>Launches the Express backend with hot reloading via <code>nodemon</code> (binds to port <code>5000</code>).</td>
+            </tr>
+            <tr>
+              <td><code style="font-family: var(--font-mono); color: var(--secondary);">npm run frontend</code></td>
+              <td>Frontend Client</td>
+              <td>Spins up the Vite server for browser testing (binds to port <code>5173</code>).</td>
+            </tr>
+            <tr>
+              <td><code style="font-family: var(--font-mono); color: var(--secondary);">npm run test</code></td>
+              <td>Backend Service</td>
+              <td>Executes automated script tests to verify database connectivity, auth routes, and transactional logs.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: INTERACTIVE FILE EXPLORER -->
+    <div id="explorer" class="tab-content">
+      <div class="explorer-layout">
+        
+        <!-- Sidebar Tree -->
+        <div class="explorer-sidebar glass-card" style="margin-bottom: 0; padding: 20px;">
+          <h3 style="font-size: 1.1rem; color: var(--text-primary);">File Directory</h3>
+          <input type="text" class="search-box" id="fileSearch" placeholder="Search files (e.g. auth)..." oninput="filterFiles()">
+          
+          <div class="tree-container" id="folderTree">
+            <!-- Root Package -->
+            <div class="tree-node tree-root">
+              <div class="tree-file" onclick="selectFile('package.json')">package.json</div>
+              <div class="tree-file" onclick="selectFile('package-lock.json')">package-lock.json</div>
+            </div>
+
+            <!-- Backend Folder -->
+            <div class="tree-node">
+              <div class="tree-folder open" onclick="toggleFolder(this)">backend</div>
+              <div class="tree-children open">
+                <div class="tree-file" onclick="selectFile('backend/server.js')">server.js</div>
+                <div class="tree-file" onclick="selectFile('backend/test.js')">test.js</div>
+                <div class="tree-file" onclick="selectFile('backend/.env')">.env</div>
+                <div class="tree-file" onclick="selectFile('backend/package.json')">package.json</div>
+                <div class="tree-file" onclick="selectFile('backend/package-lock.json')">package-lock.json</div>
+
+                <!-- Backend/Config -->
+                <div class="tree-node">
+                  <div class="tree-folder" onclick="toggleFolder(this)">config</div>
+                  <div class="tree-children">
+                    <div class="tree-file" onclick="selectFile('backend/config/db.js')">db.js</div>
+                  </div>
+                </div>
+
+                <!-- Backend/Controllers -->
+                <div class="tree-node">
+                  <div class="tree-folder" onclick="toggleFolder(this)">controllers</div>
+                  <div class="tree-children">
+                    <div class="tree-file" onclick="selectFile('backend/controllers/authController.js')">authController.js</div>
+                    <div class="tree-file" onclick="selectFile('backend/controllers/accountController.js')">accountController.js</div>
+                    <div class="tree-file" onclick="selectFile('backend/controllers/transactionController.js')">transactionController.js</div>
+                    <div class="tree-file" onclick="selectFile('backend/controllers/adminController.js')">adminController.js</div>
+                  </div>
+                </div>
+
+                <!-- Backend/Middleware -->
+                <div class="tree-node">
+                  <div class="tree-folder" onclick="toggleFolder(this)">middleware</div>
+                  <div class="tree-children">
+                    <div class="tree-file" onclick="selectFile('backend/middleware/auth.js')">auth.js</div>
+                    <div class="tree-file" onclick="selectFile('backend/middleware/errorHandler.js')">errorHandler.js</div>
+                  </div>
+                </div>
+
+                <!-- Backend/Models -->
+                <div class="tree-node">
+                  <div class="tree-folder" onclick="toggleFolder(this)">models</div>
+                  <div class="tree-children">
+                    <div class="tree-file" onclick="selectFile('backend/models/User.js')">User.js</div>
+                    <div class="tree-file" onclick="selectFile('backend/models/Account.js')">Account.js</div>
+                    <div class="tree-file" onclick="selectFile('backend/models/Transaction.js')">Transaction.js</div>
+                  </div>
+                </div>
+
+                <!-- Backend/Routes -->
+                <div class="tree-node">
+                  <div class="tree-folder" onclick="toggleFolder(this)">routes</div>
+                  <div class="tree-children">
+                    <div class="tree-file" onclick="selectFile('backend/routes/authRoutes.js')">authRoutes.js</div>
+                    <div class="tree-file" onclick="selectFile('backend/routes/accountRoutes.js')">accountRoutes.js</div>
+                    <div class="tree-file" onclick="selectFile('backend/routes/transactionRoutes.js')">transactionRoutes.js</div>
+                    <div class="tree-file" onclick="selectFile('backend/routes/adminRoutes.js')">adminRoutes.js</div>
+                  </div>
+                </div>
+
+                <!-- Backend/Utils -->
+                <div class="tree-node">
+                  <div class="tree-folder" onclick="toggleFolder(this)">utils</div>
+                  <div class="tree-children">
+                    <div class="tree-file" onclick="selectFile('backend/utils/appError.js')">appError.js</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Frontend Folder -->
+            <div class="tree-node">
+              <div class="tree-folder" onclick="toggleFolder(this)">frontend</div>
+              <div class="tree-children">
+                <div class="tree-file" onclick="selectFile('frontend/index.html')">index.html</div>
+                <div class="tree-file" onclick="selectFile('frontend/vite.config.js')">vite.config.js</div>
+                <div class="tree-file" onclick="selectFile('frontend/eslint.config.js')">eslint.config.js</div>
+                <div class="tree-file" onclick="selectFile('frontend/package.json')">package.json</div>
+                <div class="tree-file" onclick="selectFile('frontend/package-lock.json')">package-lock.json</div>
+                <div class="tree-file" onclick="selectFile('frontend/README.md')">README.md</div>
+                <div class="tree-file" onclick="selectFile('frontend/.gitignore')">.gitignore</div>
+
+                <!-- Frontend/Public -->
+                <div class="tree-node">
+                  <div class="tree-folder" onclick="toggleFolder(this)">public</div>
+                  <div class="tree-children">
+                    <div class="tree-file" onclick="selectFile('frontend/public/favicon.svg')">favicon.svg</div>
+                    <div class="tree-file" onclick="selectFile('frontend/public/icons.svg')">icons.svg</div>
+                  </div>
+                </div>
+
+                <!-- Frontend/Src -->
+                <div class="tree-node">
+                  <div class="tree-folder open" onclick="toggleFolder(this)">src</div>
+                  <div class="tree-children open">
+                    <div class="tree-file" onclick="selectFile('frontend/src/main.jsx')">main.jsx</div>
+                    <div class="tree-file" onclick="selectFile('frontend/src/App.jsx')">App.jsx</div>
+                    <div class="tree-file" onclick="selectFile('frontend/src/index.css')">index.css</div>
+                    <div class="tree-file" onclick="selectFile('frontend/src/App.css')">App.css</div>
+
+                    <!-- Frontend/Src/Assets -->
+                    <div class="tree-node">
+                      <div class="tree-folder" onclick="toggleFolder(this)">assets</div>
+                      <div class="tree-children">
+                        <div class="tree-file" onclick="selectFile('frontend/src/assets/hero.png')">hero.png</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/assets/react.svg')">react.svg</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/assets/vite.svg')">vite.svg</div>
+                      </div>
+                    </div>
+
+                    <!-- Frontend/Src/Components -->
+                    <div class="tree-node">
+                      <div class="tree-folder" onclick="toggleFolder(this)">components</div>
+                      <div class="tree-children">
+                        <div class="tree-file" onclick="selectFile('frontend/src/components/BackgroundGlow.jsx')">BackgroundGlow.jsx</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/components/Navbar.jsx')">Navbar.jsx</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/components/Notification.jsx')">Notification.jsx</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/components/Modal.jsx')">Modal.jsx</div>
+                      </div>
+                    </div>
+
+                    <!-- Frontend/Src/Context -->
+                    <div class="tree-node">
+                      <div class="tree-folder" onclick="toggleFolder(this)">context</div>
+                      <div class="tree-children">
+                        <div class="tree-file" onclick="selectFile('frontend/src/context/AuthContext.jsx')">AuthContext.jsx</div>
+                      </div>
+                    </div>
+
+                    <!-- Frontend/Src/Pages -->
+                    <div class="tree-node">
+                      <div class="tree-folder" onclick="toggleFolder(this)">pages</div>
+                      <div class="tree-children">
+                        <div class="tree-file" onclick="selectFile('frontend/src/pages/Landing.jsx')">Landing.jsx</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/pages/Login.jsx')">Login.jsx</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/pages/Register.jsx')">Register.jsx</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/pages/Dashboard.jsx')">Dashboard.jsx</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/pages/Transactions.jsx')">Transactions.jsx</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/pages/DepositWithdraw.jsx')">DepositWithdraw.jsx</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/pages/Transfer.jsx')">Transfer.jsx</div>
+                        <div class="tree-file" onclick="selectFile('frontend/src/pages/AdminDashboard.jsx')">AdminDashboard.jsx</div>
+                      </div>
+                    </div>
+
+                    <!-- Frontend/Src/Services -->
+                    <div class="tree-node">
+                      <div class="tree-folder" onclick="toggleFolder(this)">services</div>
+                      <div class="tree-children">
+                        <div class="tree-file" onclick="selectFile('frontend/src/services/api.js')">api.js</div>
+                      </div>
+                    </div>
+
+                    <!-- Frontend/Src/Styles -->
+                    <div class="tree-node">
+                      <div class="tree-folder" onclick="toggleFolder(this)">styles</div>
+                      <div class="tree-children">
+                        <div class="tree-file" onclick="selectFile('frontend/src/styles/glass.css')">glass.css</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel Details -->
+        <div class="explorer-details glass-card" style="margin-bottom: 0;">
+          <div id="detailsPlaceholder" class="details-placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m5.231 13.481L15 17.25m-1.769-1.019l-1.019-1.019m0 0a3 3 0 114.243-4.243 3 3 0 01-4.242 4.242z" />
+            </svg>
+            <h3>Select a file from the explorer</h3>
+            <p style="margin-top: 5px;">Click on any directory file on the left sidebar to display its specifications, modules, functions, and metadata.</p>
+          </div>
+
+          <div id="detailsPanel" class="details-panel" style="display: none;">
+            <div class="details-header">
+              <div class="details-file-title">
+                <span id="detailsFileName">file.js</span>
+              </div>
+              <span class="details-badge" id="detailsLocationBadge">Backend</span>
+            </div>
+
+            <div>
+              <div class="details-section-title">Path</div>
+              <div id="detailsFilePath" style="font-family: var(--font-mono); font-size: 0.9rem; color: var(--secondary);">/backend/file.js</div>
+            </div>
+
+            <div>
+              <div class="details-section-title">File Specification Description</div>
+              <div class="details-desc-box" id="detailsDescription">
+                Description goes here...
+              </div>
+            </div>
+
+            <div class="meta-grid">
+              <div class="meta-card">
+                <div class="details-section-title" id="importHeader">Imports & Dependencies</div>
+                <ul class="meta-list" id="detailsImports">
+                  <li>package-name</li>
+                </ul>
+              </div>
+              <div class="meta-card">
+                <div class="details-section-title" id="exportHeader">Exposed Handles / Modules</div>
+                <ul class="meta-list exports" id="detailsExports">
+                  <li>functionName()</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- TAB 3: ARCHITECTURE -->
+    <div id="architecture" class="tab-content">
+      <div class="glass-card">
+        <h2 class="glass-card-title">System Architecture</h2>
+        <p class="card-desc">VortexBank utilizes a separated multi-tier application architecture. Security and state rules flow hierarchically through validation layers, routing interceptors, and strict database guards.</p>
+
+        <div class="arch-flow">
+          <div class="arch-step">
+            <div class="arch-step-num">1</div>
+            <div class="arch-step-text">
+              <h3>Client Layer (Vite + React)</h3>
+              <p>The single page application loads styling structures from <code>glass.css</code> and builds user states inside <code>AuthContext.jsx</code>. Submitting requests triggers an Axios API instance.</p>
+            </div>
+          </div>
+
+          <div class="arch-arrow">↓</div>
+
+          <div class="arch-step">
+            <div class="arch-step-num">2</div>
+            <div class="arch-step-text">
+              <h3>Axios Request Interceptor</h3>
+              <p>Queries <code>localStorage</code> for the active JWT session. If present, it attaches it to the <code>Authorization: Bearer &lt;Token&gt;</code> request header automatically.</p>
+            </div>
+          </div>
+
+          <div class="arch-arrow">↓</div>
+
+          <div class="arch-step">
+            <div class="arch-step-num">3</div>
+            <div class="arch-step-text">
+              <h3>Express Server Entry & Middleware (server.js)</h3>
+              <p>Receives request on port 5000. Express configures CORS guidelines, decodes payloads via URL-encoded/JSON body-parsers, and matches path against routing branches.</p>
+            </div>
+          </div>
+
+          <div class="arch-arrow">↓</div>
+
+          <div class="arch-step">
+            <div class="arch-step-num">4</div>
+            <div class="arch-step-text">
+              <h3>Security & Auth Guards (auth.js)</h3>
+              <p>Verification middleware interceptor decrypts token signature. It pulls matching User from database, binds user data to <code>req.user</code>, and checks authorization roles (e.g. <code>restrictTo('admin')</code>).</p>
+            </div>
+          </div>
+
+          <div class="arch-arrow">↓</div>
+
+          <div class="arch-step">
+            <div class="arch-step-num">5</div>
+            <div class="arch-step-text">
+              <h3>Business Controllers (MVC)</h3>
+              <p>Process business rules: verify balances, generate account numbers, credit/debit balances in a unified schema pipeline, and record transactions.</p>
+            </div>
+          </div>
+
+          <div class="arch-arrow">↓</div>
+
+          <div class="arch-step">
+            <div class="arch-step-num">6</div>
+            <div class="arch-step-text">
+              <h3>Mongoose Schemas & Database Hook</h3>
+              <p>Strict schema validations ensure balances do not fall below ₹0. Password modifications automatically pass through the <code>pre('save')</code> bcrypt hashing hook before MongoDB write.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <h2 class="glass-card-title">Centralized Error Pipeline</h2>
+        <p class="card-desc">The application operates a unified, asynchronous error-propagation pipeline utilizing a custom AppError class and global Express error middleware.</p>
+        <div style="background: rgba(255,255,255,0.015); border: 1px solid var(--glass-border); border-radius: 12px; padding: 25px;">
+          <p style="margin-bottom: 15px; line-height: 1.6;">
+            1. <strong>Custom Exceptions:</strong> In controllers, operations catch failures and route them using <code>next(new AppError('Reason', statusCode))</code>.
+          </p>
+          <p style="margin-bottom: 15px; line-height: 1.6;">
+            2. <strong>Error Handler (errorHandler.js):</strong> Catches database errors (like invalid Mongo IDs <code>CastError</code>, duplicate email indices <code>11000</code>, or Mongoose schema validations) and transforms them into user-friendly message objects with corresponding HTTP statuses.
+          </p>
+          <p style="line-height: 1.6;">
+            3. <strong>Vite Axios Interceptor:</strong> Frontend response interceptor catches <code>401 Unauthorized</code> statuses. It automatically cleans local sessions and safely logs the user out.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: API DOCS -->
+    <div id="api" class="tab-content">
+      <div class="glass-card">
+        <h2 class="glass-card-title">REST API Endpoints Console</h2>
+        <p class="card-desc">All API requests carry the base URL path: <code>/api/v1</code>. Routes marked with 🔑 require an active JWT session header.</p>
+
+        <!-- AUTH ENDPOINTS -->
+        <h3 style="margin: 20px 0 10px 0; color: var(--secondary);">Authentication Service</h3>
+        
+        <div class="api-endpoint">
+          <div class="api-header" onclick="toggleApiDetails(this)">
+            <span class="api-method method-post">POST</span>
+            <span class="api-path">/auth/register</span>
+            <span class="api-summary">Create user account & savings portal</span>
+          </div>
+          <div class="api-details">
+            <div class="api-section">
+              <div class="api-label">Payload Request Fields</div>
+              <pre class="api-payload">{
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "password": "securepassword123",
+  "role": "user" // Optional (default: 'user')
+}</pre>
+            </div>
+            <div class="api-section">
+              <div class="api-label">Success Response (201 Created)</div>
+              <pre class="api-payload">{
+  "status": "success",
+  "token": "eyJhbGciOiJIUzI1NiIsIn...",
+  "data": {
+    "user": { "_id": "643fd...", "name": "Jane Doe", "email": "jane@example.com", "role": "user" }
+  }
+}</pre>
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">
+              *Note: Registration automatically provisions a savings account with a starting balance of <strong>₹1,000.00</strong>.
+            </div>
+          </div>
+        </div>
+
+        <div class="api-endpoint">
+          <div class="api-header" onclick="toggleApiDetails(this)">
+            <span class="api-method method-post">POST</span>
+            <span class="api-path">/auth/login</span>
+            <span class="api-summary">Authenticate credentials</span>
+          </div>
+          <div class="api-details">
+            <div class="api-section">
+              <div class="api-label">Payload Request Fields</div>
+              <pre class="api-payload">{
+  "email": "jane@example.com",
+  "password": "securepassword123"
+}</pre>
+            </div>
+            <div class="api-section">
+              <div class="api-label">Success Response (200 OK)</div>
+              <pre class="api-payload">{
+  "status": "success",
+  "token": "eyJhbGciOiJIUzI1NiIsIn...",
+  "data": {
+    "user": { "_id": "643fd...", "name": "Jane Doe", "email": "jane@example.com", "role": "user" }
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="api-endpoint">
+          <div class="api-header" onclick="toggleApiDetails(this)">
+            <span class="api-method method-get">GET</span>
+            <span class="api-path">/auth/me <span style="font-size: 0.8rem; margin-left: 5px;">🔑</span></span>
+            <span class="api-summary">Retrieve current user profile & account list</span>
+          </div>
+          <div class="api-details">
+            <div class="api-section">
+              <div class="api-label">Success Response (200 OK)</div>
+              <pre class="api-payload">{
+  "status": "success",
+  "data": {
+    "user": { "_id": "643fd...", "name": "Jane Doe", "email": "jane@example.com", "role": "user" },
+    "accounts": [
+      { "_id": "643fe...", "user": "643fd...", "accountNumber": "4815162342", "accountType": "savings", "balance": 1000.0 }
+    ]
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACCOUNT ENDPOINTS -->
+        <h3 style="margin: 25px 0 10px 0; color: var(--secondary);">Account Services 🔑</h3>
+
+        <div class="api-endpoint">
+          <div class="api-header" onclick="toggleApiDetails(this)">
+            <span class="api-method method-get">GET</span>
+            <span class="api-path">/accounts</span>
+            <span class="api-summary">Get all accounts owned by user</span>
+          </div>
+          <div class="api-details">
+            <div class="api-section">
+              <div class="api-label">Success Response (200 OK)</div>
+              <pre class="api-payload">{
+  "status": "success",
+  "results": 1,
+  "data": {
+    "accounts": [
+      { "_id": "643fe...", "accountNumber": "4815162342", "accountType": "savings", "balance": 1000 }
+    ]
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="api-endpoint">
+          <div class="api-header" onclick="toggleApiDetails(this)">
+            <span class="api-method method-post">POST</span>
+            <span class="api-path">/accounts/open</span>
+            <span class="api-summary">Open checking or savings sub-account</span>
+          </div>
+          <div class="api-details">
+            <div class="api-section">
+              <div class="api-label">Payload Request Fields</div>
+              <pre class="api-payload">{
+  "accountType": "checking" // Must be 'savings' or 'checking'
+}</pre>
+            </div>
+            <div class="api-section">
+              <div class="api-label">Success Response (201 Created)</div>
+              <pre class="api-payload">{
+  "status": "success",
+  "data": {
+    "account": { "_id": "643ff...", "user": "643fd...", "accountNumber": "9876543210", "accountType": "checking", "balance": 0 }
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="api-endpoint">
+          <div class="api-header" onclick="toggleApiDetails(this)">
+            <span class="api-method method-post">POST</span>
+            <span class="api-path">/accounts/deposit</span>
+            <span class="api-summary">Deposit cash into account</span>
+          </div>
+          <div class="api-details">
+            <div class="api-section">
+              <div class="api-label">Payload Request Fields</div>
+              <pre class="api-payload">{
+  "accountNumber": "4815162342",
+  "amount": 250.00,
+  "description": "Weekly allowance check" // Optional
+}</pre>
+            </div>
+            <div class="api-section">
+              <div class="api-label">Success Response (200 OK)</div>
+              <pre class="api-payload">{
+  "status": "success",
+  "data": {
+    "account": { "_id": "643fe...", "accountNumber": "4815162342", "balance": 1250 },
+    "transaction": { "_id": "643fg...", "type": "deposit", "amount": 250, "description": "Weekly allowance check" }
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="api-endpoint">
+          <div class="api-header" onclick="toggleApiDetails(this)">
+            <span class="api-method method-post">POST</span>
+            <span class="api-path">/accounts/withdraw</span>
+            <span class="api-summary">Withdraw cash from balance</span>
+          </div>
+          <div class="api-details">
+            <div class="api-section">
+              <div class="api-label">Payload Request Fields</div>
+              <pre class="api-payload">{
+  "accountNumber": "4815162342",
+  "amount": 100.00,
+  "description": "ATM cash withdrawal" // Optional
+}</pre>
+            </div>
+            <div class="api-section">
+              <div class="api-label">Success Response (200 OK)</div>
+              <pre class="api-payload">{
+  "status": "success",
+  "data": {
+    "account": { "_id": "643fe...", "accountNumber": "4815162342", "balance": 1150 },
+    "transaction": { "_id": "643fh...", "type": "withdraw", "amount": 100, "description": "ATM cash withdrawal" }
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="api-endpoint">
+          <div class="api-header" onclick="toggleApiDetails(this)">
+            <span class="api-method method-post">POST</span>
+            <span class="api-path">/accounts/transfer</span>
+            <span class="api-summary">Transfer money to external account number</span>
+          </div>
+          <div class="api-details">
+            <div class="api-section">
+              <div class="api-label">Payload Request Fields</div>
+              <pre class="api-payload">{
+  "senderAccountNumber": "4815162342",
+  "receiverAccountNumber": "9876543210",
+  "amount": 150.00,
+  "description": "Rent share payment" // Optional
+}</pre>
+            </div>
+            <div class="api-section">
+              <div class="api-label">Success Response (200 OK)</div>
+              <pre class="api-payload">{
+  "status": "success",
+  "data": {
+    "senderAccount": { "_id": "643fe...", "accountNumber": "4815162342", "balance": 1000 },
+    "transaction": { "_id": "643fj...", "type": "transfer", "amount": 150, "description": "Rent share payment" }
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- TRANSACTIONS -->
+        <h3 style="margin: 25px 0 10px 0; color: var(--secondary);">Transactions Ledger 🔑</h3>
+
+        <div class="api-endpoint">
+          <div class="api-header" onclick="toggleApiDetails(this)">
+            <span class="api-method method-get">GET</span>
+            <span class="api-path">/transactions/history</span>
+            <span class="api-summary">Get account history of current user</span>
+          </div>
+          <div class="api-details">
+            <div class="api-section">
+              <div class="api-label">Success Response (200 OK)</div>
+              <pre class="api-payload">{
+  "status": "success",
+  "results": 2,
+  "data": {
+    "transactions": [
+      {
+        "_id": "643fj...",
+        "type": "transfer",
+        "amount": 150,
+        "senderAccount": { "_id": "643fe...", "accountNumber": "4815162342", "accountType": "savings" },
+        "receiverAccount": { "_id": "643ff...", "accountNumber": "9876543210", "accountType": "checking" },
+        "description": "Rent share payment",
+        "createdAt": "2026-06-23T10:45:00.000Z"
+      }
+    ]
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMIN -->
+        <h3 style="margin: 25px 0 10px 0; color: var(--secondary);">Administrator Console (🔑 Admin-restricted)</h3>
+
+        <div class="api-endpoint">
+          <div class="api-header" onclick="toggleApiDetails(this)">
+            <span class="api-method method-get">GET</span>
+            <span class="api-path">/admin/users</span>
+            <span class="api-summary">List all system accounts</span>
+          </div>
+          <div class="api-details">
+            <div class="api-section">
+              <div class="api-label">Success Response (200 OK)</div>
+              <pre class="api-payload">{
+  "status": "success",
+  "results": 3,
+  "data": {
+    "users": [
+      { "_id": "643fd...", "name": "Jane Doe", "email": "jane@example.com", "role": "user" }
+    ]
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="api-endpoint">
+          <div class="api-header" onclick="toggleApiDetails(this)">
+            <span class="api-method method-get">GET</span>
+            <span class="api-path">/admin/transactions</span>
+            <span class="api-summary">Audit log of all system transactions</span>
+          </div>
+          <div class="api-details">
+            <div class="api-section">
+              <div class="api-label">Success Response (200 OK)</div>
+              <pre class="api-payload">{
+  "status": "success",
+  "results": 42,
+  "data": {
+    "transactions": [
+      {
+        "_id": "643fj...",
+        "type": "transfer",
+        "amount": 150,
+        "senderAccount": { "accountNumber": "4815162342", "user": { "name": "Jane Doe", "email": "jane@example.com" } },
+        "receiverAccount": { "accountNumber": "9876543210", "user": { "name": "John Admin", "email": "admin@vortex.com" } },
+        "description": "Rent share payment"
+      }
+    ]
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- TAB 5: SCHEMAS -->
+    <div id="schemas" class="tab-content">
+      <div class="glass-card">
+        <h2 class="glass-card-title">Mongoose Database Models</h2>
+        <p class="card-desc">Schemas enforce referential integrity and strict field formatting at the database validation layer.</p>
+
+        <div class="schema-grid">
+          
+          <!-- USER SCHEMA -->
+          <div class="schema-card">
+            <div class="schema-header">
+              <div class="schema-name">User Model</div>
+              <span class="tag">users</span>
+            </div>
+            
+            <div class="schema-field-list">
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">name</span>
+                  <span class="field-type">String</span>
+                </div>
+                <span class="field-rules">Required, trimmed</span>
+              </div>
+              
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">email</span>
+                  <span class="field-type">String</span>
+                </div>
+                <span class="field-rules">Unique, lowercased, regex pattern checked</span>
+              </div>
+
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">password</span>
+                  <span class="field-type">String</span>
+                </div>
+                <span class="field-rules">Required, minlen: 6, excluded from defaults (select: false)</span>
+              </div>
+
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">role</span>
+                  <span class="field-type">String</span>
+                </div>
+                <span class="field-rules">Enum: ['user', 'admin'], default: 'user'</span>
+              </div>
+
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">createdAt</span>
+                  <span class="field-type">Date</span>
+                </div>
+                <span class="field-rules">default: Date.now</span>
+              </div>
+            </div>
+
+            <div class="schema-hook">
+              <strong>Pre-Save Middleware:</strong> Hashing passwords via bcrypt (10 rounds) automatically upon create/save when modification occurs.
+            </div>
+          </div>
+
+          <!-- ACCOUNT SCHEMA -->
+          <div class="schema-card">
+            <div class="schema-header">
+              <div class="schema-name">Account Model</div>
+              <span class="tag">accounts</span>
+            </div>
+            
+            <div class="schema-field-list">
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">user</span>
+                  <span class="field-type">ObjectId</span>
+                </div>
+                <span class="field-rules">Required, reference to <code>User</code></span>
+              </div>
+              
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">accountNumber</span>
+                  <span class="field-type">String</span>
+                </div>
+                <span class="field-rules">Required, unique (10 digit string)</span>
+              </div>
+
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">accountType</span>
+                  <span class="field-type">String</span>
+                </div>
+                <span class="field-rules">Enum: ['savings', 'checking'], default: 'savings'</span>
+              </div>
+
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">balance</span>
+                  <span class="field-type">Number</span>
+                </div>
+                <span class="field-rules">Required, default: 0, non-negative validator</span>
+              </div>
+
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">createdAt</span>
+                  <span class="field-type">Date</span>
+                </div>
+                <span class="field-rules">default: Date.now</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TRANSACTION SCHEMA -->
+          <div class="schema-card" style="grid-column: span 1;">
+            <div class="schema-header">
+              <div class="schema-name">Transaction Model</div>
+              <span class="tag">transactions</span>
+            </div>
+            
+            <div class="schema-field-list">
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">senderAccount</span>
+                  <span class="field-type">ObjectId</span>
+                </div>
+                <span class="field-rules">Optional, reference to <code>Account</code></span>
+              </div>
+              
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">receiverAccount</span>
+                  <span class="field-type">ObjectId</span>
+                </div>
+                <span class="field-rules">Optional, reference to <code>Account</code></span>
+              </div>
+
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">type</span>
+                  <span class="field-type">String</span>
+                </div>
+                <span class="field-rules">Required, Enum: ['deposit', 'withdraw', 'transfer']</span>
+              </div>
+
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">amount</span>
+                  <span class="field-type">Number</span>
+                </div>
+                <span class="field-rules">Required, minimum: 0.01</span>
+              </div>
+
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">description</span>
+                  <span class="field-type">String</span>
+                </div>
+                <span class="field-rules">Trimmed text description</span>
+              </div>
+
+              <div class="schema-field">
+                <div class="field-name-type">
+                  <span class="field-name">createdAt</span>
+                  <span class="field-type">Date</span>
+                </div>
+                <span class="field-rules">default: Date.now</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // Tab switching engine
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      
+      const activeBtn = Array.from(document.querySelectorAll('.nav-tab')).find(btn => btn.innerText.toLowerCase() === tabId.toLowerCase() || (tabId === 'api' && btn.innerText === 'API Console'));
+      if (activeBtn) activeBtn.classList.add('active');
+      
+      const targetContent = document.getElementById(tabId);
+      if (targetContent) targetContent.classList.add('active');
+    }
+
+    // Interactive file metadata database
+    const fileSpecs = {
+      // Root Files
+      "package.json": {
+        location: "Root Setup",
+        badgeClass: "badge-root",
+        path: "package.json",
+        desc: "The primary orchestrator config for the full workspace. Integrates frontend and backend packages and coordinates dev servers simultaneously.",
+        imports: ["concurrently (for running both servers simultaneously)"],
+        exports: ["npm run install-all (install client+server)", "npm run dev (concurrent dev run)", "npm run backend (start nodemon api)", "npm run frontend (run vite UI)"]
+      },
+      "package-lock.json": {
+        location: "Root Setup",
+        badgeClass: "badge-root",
+        path: "package-lock.json",
+        desc: "Autogenerated dependency tree descriptor lock file locking package revisions for development and test processes.",
+        imports: ["N/A"],
+        exports: ["N/A"]
+      },
+
+      // Backend root
+      "backend/server.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/server.js",
+        desc: "Main web server entry point. Configures global middleware layers (CORS, Express parser), ties controller routes to endpoints, provisions database connection, configures wildcards (404s), hooks up the global errorHandler middleware, and monitors unhandled promise rejections.",
+        imports: ["express", "cors", "dotenv", "config/db.js", "middleware/errorHandler.js", "utils/appError.js", "routes/authRoutes", "routes/accountRoutes", "routes/transactionRoutes", "routes/adminRoutes"],
+        exports: ["Express Listener (Port 5000)"]
+      },
+      "backend/test.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/test.js",
+        desc: "Test framework and integration scripts. Validates authentication procedures, confirms user registrations, manages token issuance assertions, and checks account deposit/withdrawal/transfer models programmatically using assertions.",
+        imports: ["assert", "mongoose", "config/db.js", "models/User", "models/Account", "models/Transaction", "controllers/authController", "controllers/accountController"],
+        exports: ["Integration test results console log"]
+      },
+      "backend/.env": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/.env",
+        desc: "System configuration environment variables. Dictates ports, databases, and cryptographic secrets. (Includes default fallback keys for zero-config development).",
+        imports: ["N/A"],
+        exports: ["PORT=5000", "MONGO_URI (Optional)", "JWT_SECRET", "JWT_EXPIRES_IN=1d"]
+      },
+      "backend/package.json": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/package.json",
+        desc: "Configures package dependencies for the backend. Manages server dependencies (Express, Mongoose, JWT, Bcrypt) and setup engines (nodemon).",
+        imports: ["dependencies: bcryptjs, cors, dotenv, express, jsonwebtoken, mongoose, mongodb-memory-server", "devDependencies: nodemon"],
+        exports: ["npm run dev (runs nodemon server.js)", "npm start (runs node server.js)", "npm test (runs test.js)"]
+      },
+      "backend/package-lock.json": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/package-lock.json",
+        desc: "Dependency locks for the backend modules to ensure consistent execution environments across machines.",
+        imports: ["N/A"],
+        exports: ["N/A"]
+      },
+
+      // Backend config
+      "backend/config/db.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/config/db.js",
+        desc: "Initializes Mongoose database connectors. Features a smart local wrapper: if NO database URI (MONGO_URI) is present in the environment variables, it launches an in-memory MongoDB environment (using mongodb-memory-server) to enable immediate offline operation with no external database requirements.",
+        imports: ["mongoose", "mongodb-memory-server (MongoMemoryServer)"],
+        exports: ["connectDB() (Async connector)", "disconnectDB() (Async cleanup handler)"]
+      },
+
+      // Backend controllers
+      "backend/controllers/authController.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/controllers/authController.js",
+        desc: "Core credentials authentication logic. Generates cryptographically signed JWT tokens, registers new users (validates email uniqueness and hashes passwords), auto-provisions a default savings account with a starter balance (₹1,000) for new registrations, and runs profile query lookups.",
+        imports: ["models/User.js", "models/Account.js", "jsonwebtoken", "utils/appError.js"],
+        exports: ["register() (Creates user & starting account)", "login() (Authenticates & issues JWT token)", "getMe() (Retrieves profile & associated account balances)"]
+      },
+      "backend/controllers/accountController.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/controllers/accountController.js",
+        desc: "Controls primary bank account logic. Supports opening new sub-accounts (checking/savings) with 10-digit random IDs, fetches user account portfolios, processes deposits, executes withdrawals (preventing negative overdrafts), and completes transfers to external account numbers.",
+        imports: ["models/Account.js", "models/Transaction.js", "utils/appError.js"],
+        exports: ["openAccount()", "getAccounts()", "deposit()", "withdraw()", "transfer()"]
+      },
+      "backend/controllers/transactionController.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/controllers/transactionController.js",
+        desc: "Queries transaction listings. Pulls all transactions (credits, debits, and transfers) linked to any of the user's active accounts. Automatically populates references with account numbers and sorts them in reverse-chronological order.",
+        imports: ["models/Account.js", "models/Transaction.js"],
+        exports: ["getTransactionHistory()"]
+      },
+      "backend/controllers/adminController.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/controllers/adminController.js",
+        desc: "Administrative portal logic. Allows authorized administrators to fetch a global roster of all users and audit the full database registry of transaction history logs.",
+        imports: ["models/User.js", "models/Transaction.js"],
+        exports: ["getAllUsers()", "getAllTransactions()"]
+      },
+
+      // Backend middleware
+      "backend/middleware/auth.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/middleware/auth.js",
+        desc: "Authentication gatekeeper. Extracts Bearer token from authorization headers, validates JWT signatures, binds the matching user object to requests (req.user), and checks user roles (restrictTo) to guard administrative routes.",
+        imports: ["jsonwebtoken", "models/User.js", "utils/appError.js"],
+        exports: ["protect() (JWT verification guard)", "restrictTo(...roles) (Access control guard)"]
+      },
+      "backend/middleware/errorHandler.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/middleware/errorHandler.js",
+        desc: "Global central error translator. Catches exceptions from Express, formats responses, and handles specific Mongoose validation failures, type mismatches (CastError), and unique constraints (11000 duplicate keys).",
+        imports: ["utils/appError.js"],
+        exports: ["errorHandler() (Express global middleware function)"]
+      },
+
+      // Backend models
+      "backend/models/User.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/models/User.js",
+        desc: "Mongoose schema representing a user. Enforces field structures (name, unique lowercase email, role, and encrypted passwords). Implements a pre-save database hook to automatically hash raw password strings using bcrypt and defines user comparison instance methods.",
+        imports: ["mongoose", "bcryptjs"],
+        exports: ["mongoose.model('User')"]
+      },
+      "backend/models/Account.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/models/Account.js",
+        desc: "Mongoose schema representing bank accounts. Keeps account numbers (10 digits), type indicators (savings/checking), and balances. Validates that balances remain non-negative at the database constraint layer.",
+        imports: ["mongoose"],
+        exports: ["mongoose.model('Account')"]
+      },
+      "backend/models/Transaction.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/models/Transaction.js",
+        desc: "Mongoose schema mapping transactions. Records transaction types (deposit, withdraw, transfer), monetary amounts, descriptions, timestamps, and references to sender and receiver accounts.",
+        imports: ["mongoose"],
+        exports: ["mongoose.model('Transaction')"]
+      },
+
+      // Backend routes
+      "backend/routes/authRoutes.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/routes/authRoutes.js",
+        desc: "Maps authentication requests to matching auth controller functions (e.g. login, registration, and active session checking).",
+        imports: ["express", "controllers/authController.js", "middleware/auth.js"],
+        exports: ["express.Router() mappings"]
+      },
+      "backend/routes/accountRoutes.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/routes/accountRoutes.js",
+        desc: "Registers endpoints for bank account actions (viewing, opening checking/savings accounts, depositing, withdrawing, transferring). Protects all routes with the JWT authentication middleware.",
+        imports: ["express", "controllers/accountController.js", "middleware/auth.js"],
+        exports: ["express.Router() mappings"]
+      },
+      "backend/routes/transactionRoutes.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/routes/transactionRoutes.js",
+        desc: "Exposes endpoints for querying transaction history ledgers under authentication protection.",
+        imports: ["express", "controllers/transactionController.js", "middleware/auth.js"],
+        exports: ["express.Router() mappings"]
+      },
+      "backend/routes/adminRoutes.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/routes/adminRoutes.js",
+        desc: "Registers administrative endpoints. Restricts access to authenticated users with the 'admin' role.",
+        imports: ["express", "controllers/adminController.js", "middleware/auth.js"],
+        exports: ["express.Router() mappings"]
+      },
+
+      // Backend utils
+      "backend/utils/appError.js": {
+        location: "Backend Service",
+        badgeClass: "badge-backend",
+        path: "backend/utils/appError.js",
+        desc: "Custom exception handler class extending the native JS Error prototype. Simplifies error creation by adding HTTP status codes and classification markers (operational vs programming errors).",
+        imports: ["N/A"],
+        exports: ["AppError (class declaration)"]
+      },
+
+      // Frontend root files
+      "frontend/index.html": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/index.html",
+        desc: "HTML template entry point for Vite. Sets up the browser viewport configurations, mounts Google Fonts, and initializes the root mount container for React.",
+        imports: ["Google Fonts (Outfit)", "src/main.jsx"],
+        exports: ["Root DOM Node (<div id='root'>)"]
+      },
+      "frontend/vite.config.js": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/vite.config.js",
+        desc: "Vite build system configuration file. Loads and compiles React plugins for fast local development and bundle building.",
+        imports: ["vite", "@vitejs/plugin-react"],
+        exports: ["Vite configurations object"]
+      },
+      "frontend/eslint.config.js": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/eslint.config.js",
+        desc: "ESLint configuration rules dictating JS styling policies, scoping, and React compliance checks.",
+        imports: ["eslint-plugin-react", "eslint-plugin-react-hooks"],
+        exports: ["ESLint rules array config"]
+      },
+      "frontend/package.json": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/package.json",
+        desc: "Tracks dependencies and scripts for the frontend application (Vite, Axios, React Router, React).",
+        imports: ["dependencies: axios, react, react-dom, react-router-dom", "devDependencies: eslint, vite"],
+        exports: ["npm run dev (runs vite dev server)", "npm run build (bundles production client)", "npm run lint"]
+      },
+      "frontend/package-lock.json": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/package-lock.json",
+        desc: "Autogenerated dependency tree lock file ensuring consistent client-side module building.",
+        imports: ["N/A"],
+        exports: ["N/A"]
+      },
+      "frontend/README.md": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/README.md",
+        desc: "Documentation file detailing installation and local execution steps for the React client.",
+        imports: ["N/A"],
+        exports: ["N/A"]
+      },
+      "frontend/.gitignore": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/.gitignore",
+        desc: "Tracks patterns of directory structures and local files to exclude from git version history.",
+        imports: ["N/A"],
+        exports: ["N/A"]
+      },
+
+      // Frontend assets
+      "frontend/public/favicon.svg": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/public/favicon.svg",
+        desc: "VortexBank logo icon used on browser tabs.",
+        imports: ["N/A"],
+        exports: ["N/A"]
+      },
+      "frontend/public/icons.svg": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/public/icons.svg",
+        desc: "SVG icon sprite sheet map. Contains shapes for layout components (Navbar, actions, alerts).",
+        imports: ["N/A"],
+        exports: ["N/A"]
+      },
+
+      // Frontend src main
+      "frontend/src/main.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/main.jsx",
+        desc: "App bootstrap execution script. Mounts the root component tree in React Strict Mode and loads base styles.",
+        imports: ["react", "react-dom/client", "App.jsx", "index.css"],
+        exports: ["Root React Mounting Engine"]
+      },
+      "frontend/src/App.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/App.jsx",
+        desc: "Central routing index. Configures route structures (Landing, Login, Register, Dashboard, etc.) and guards routes using custom components (PrivateRoute, AdminRoute, GuestRoute) according to active session states.",
+        imports: ["react-router-dom", "context/AuthContext.jsx", "components/Navbar", "components/BackgroundGlow", "pages/Landing", "pages/Login", "pages/Register", "pages/Dashboard", "pages/Transactions", "pages/Transfer", "pages/DepositWithdraw", "pages/AdminDashboard"],
+        exports: ["App() (React Root Component)", "PrivateRoute", "AdminRoute", "GuestRoute"]
+      },
+      "frontend/src/index.css": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/index.css",
+        desc: "Imports root stylesheets and reset directives.",
+        imports: ["styles/glass.css"],
+        exports: ["N/A"]
+      },
+      "frontend/src/App.css": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/App.css",
+        desc: "Basic component and loading layouts overrides.",
+        imports: ["N/A"],
+        exports: ["Global layout class rules"]
+      },
+
+      // Frontend src assets
+      "frontend/src/assets/hero.png": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/assets/hero.png",
+        desc: "Decorative graphic asset illustrating the dashboard on the public welcome landing page.",
+        imports: ["N/A"],
+        exports: ["N/A"]
+      },
+      "frontend/src/assets/react.svg": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/assets/react.svg",
+        desc: "Default SVG icon asset for React.",
+        imports: ["N/A"],
+        exports: ["N/A"]
+      },
+      "frontend/src/assets/vite.svg": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/assets/vite.svg",
+        desc: "Default SVG icon asset for Vite.",
+        imports: ["N/A"],
+        exports: ["N/A"]
+      },
+
+      // Frontend src components
+      "frontend/src/components/BackgroundGlow.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/components/BackgroundGlow.jsx",
+        desc: "Decorative layout component rendering floating glowing blur orbs behind the glass cards.",
+        imports: ["React"],
+        exports: ["BackgroundGlow() (Functional Component)"]
+      },
+      "frontend/src/components/Navbar.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/components/Navbar.jsx",
+        desc: "Universal navigation header. Adapts its menu links based on the user's role (admin vs user) and authenticated status.",
+        imports: ["react-router-dom", "context/AuthContext.jsx"],
+        exports: ["Navbar()"]
+      },
+      "frontend/src/components/Notification.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/components/Notification.jsx",
+        desc: "Toast notification component. Renders success, error, or warning banners with a slide-down animation.",
+        imports: ["React"],
+        exports: ["Notification()"]
+      },
+      "frontend/src/components/Modal.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/components/Modal.jsx",
+        desc: "Reusable popup modal. Renders clean glass dialog boxes for confirmation alerts (e.g. account opening approval).",
+        imports: ["React"],
+        exports: ["Modal()"]
+      },
+
+      // Frontend src context
+      "frontend/src/context/AuthContext.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/context/AuthContext.jsx",
+        desc: "React context managing global application state (current user, active bank accounts list, loading indicators). Exposes helper methods for user authentication, sub-account creation, token removal, and database refreshes.",
+        imports: ["React", "services/api.js"],
+        exports: ["AuthProvider", "useAuth() (Hook)"]
+      },
+
+      // Frontend src pages
+      "frontend/src/pages/Landing.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/pages/Landing.jsx",
+        desc: "The system welcome page. Showcases banking features with links to login or register.",
+        imports: ["react-router-dom", "assets/hero.png"],
+        exports: ["Landing() (Page Component)"]
+      },
+      "frontend/src/pages/Login.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/pages/Login.jsx",
+        desc: "The user login portal. Uses email and password inputs with field validation, button loading states, and error handling.",
+        imports: ["react", "react-router-dom", "context/AuthContext.jsx", "components/Notification.jsx"],
+        exports: ["Login() (Page Component)"]
+      },
+      "frontend/src/pages/Register.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/pages/Register.jsx",
+        desc: "The new user registration portal. Captures registration details and routes successful credentials directly to dashboard creation.",
+        imports: ["react", "react-router-dom", "context/AuthContext.jsx", "components/Notification.jsx"],
+        exports: ["Register() (Page Component)"]
+      },
+      "frontend/src/pages/Dashboard.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/pages/Dashboard.jsx",
+        desc: "The main user dashboard. Displays user sub-accounts, balances, transaction logs, credits/debits totals, and quick actions for money management.",
+        imports: ["react", "react-router-dom", "context/AuthContext.jsx", "components/Modal.jsx", "components/Notification.jsx"],
+        exports: ["Dashboard() (Page Component)"]
+      },
+      "frontend/src/pages/Transactions.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/pages/Transactions.jsx",
+        desc: "Historical transactional ledger. Lists transaction details (sender, receiver, transaction type, amount, timestamps, descriptions) in a readable table.",
+        imports: ["react", "services/api.js", "context/AuthContext.jsx"],
+        exports: ["Transactions() (Page Component)"]
+      },
+      "frontend/src/pages/DepositWithdraw.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/pages/DepositWithdraw.jsx",
+        desc: "Deposit and withdrawal portal. Handles real-time balance updates and inputs.",
+        imports: ["react", "services/api.js", "context/AuthContext.jsx", "components/Notification.jsx"],
+        exports: ["DepositWithdraw() (Page Component)"]
+      },
+      "frontend/src/pages/Transfer.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/pages/Transfer.jsx",
+        desc: "Direct peer-to-peer transfers page. Validates recipient account numbers, prompts user confirmation, and displays dynamic notifications.",
+        imports: ["react", "services/api.js", "context/AuthContext.jsx", "components/Notification.jsx", "components/Modal.jsx"],
+        exports: ["Transfer() (Page Component)"]
+      },
+      "frontend/src/pages/AdminDashboard.jsx": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/pages/AdminDashboard.jsx",
+        desc: "Administrative portal dashboard. Allows admins to inspect all system accounts, track total registration stats, and view the global transaction log.",
+        imports: ["react", "services/api.js", "context/AuthContext.jsx"],
+        exports: ["AdminDashboard() (Page Component)"]
+      },
+
+      // Frontend src services
+      "frontend/src/services/api.js": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/services/api.js",
+        desc: "Axios API client configuration. Connects to backend paths and uses request interceptors to automatically attach JWT authorization headers.",
+        imports: ["axios"],
+        exports: ["Axios client instance (named API)"]
+      },
+
+      // Frontend src styles
+      "frontend/src/styles/glass.css": {
+        location: "Frontend Client",
+        badgeClass: "badge-frontend",
+        path: "frontend/src/styles/glass.css",
+        desc: "Main stylesheet defining styling tokens, responsive grids, color variables, glowing orbs, button variants, and layouts.",
+        imports: ["Outfit Google Font"],
+        exports: ["CSS Custom Properties & Utility Classes"]
+      }
+    };
+
+    // Toggle folder expansion
+    function toggleFolder(folderEl) {
+      folderEl.classList.toggle('open');
+      const children = folderEl.nextElementSibling;
+      if (children) {
+        children.classList.toggle('open');
+      }
+    }
+
+    // Interactive file selection logic
+    function selectFile(filePath) {
+      // Highlight tree item
+      document.querySelectorAll('.tree-file').forEach(el => el.classList.remove('selected'));
+      const activeEl = Array.from(document.querySelectorAll('.tree-file')).find(el => {
+        // Match path suffix or string
+        return el.getAttribute('onclick').includes(filePath);
+      });
+      if (activeEl) activeEl.classList.add('selected');
+
+      const data = fileSpecs[filePath];
+      if (!data) return;
+
+      // Hide placeholder, display details
+      document.getElementById('detailsPlaceholder').style.display = 'none';
+      const panel = document.getElementById('detailsPanel');
+      panel.style.display = 'flex';
+      panel.style.opacity = '0';
+      setTimeout(() => panel.style.opacity = '1', 50);
+
+      // Populate file specifications
+      document.getElementById('detailsFileName').innerText = filePath.split('/').pop();
+      document.getElementById('detailsFilePath').innerText = '/' + filePath;
+      document.getElementById('detailsDescription').innerText = data.desc;
+      
+      const badge = document.getElementById('detailsLocationBadge');
+      badge.className = 'details-badge ' + data.badgeClass;
+      badge.innerText = data.location;
+
+      // Populate Imports List
+      const importsList = document.getElementById('detailsImports');
+      importsList.innerHTML = '';
+      if (data.imports && data.imports.length > 0 && data.imports[0] !== 'N/A') {
+        document.getElementById('importHeader').style.display = 'block';
+        importsList.style.display = 'flex';
+        data.imports.forEach(imp => {
+          const li = document.createElement('li');
+          li.innerText = imp;
+          importsList.appendChild(li);
+        });
+      } else {
+        document.getElementById('importHeader').style.display = 'none';
+        importsList.style.display = 'none';
+      }
+
+      // Populate Exports List
+      const exportsList = document.getElementById('detailsExports');
+      exportsList.innerHTML = '';
+      if (data.exports && data.exports.length > 0 && data.exports[0] !== 'N/A') {
+        document.getElementById('exportHeader').style.display = 'block';
+        exportsList.style.display = 'flex';
+        data.exports.forEach(exp => {
+          const li = document.createElement('li');
+          li.innerText = exp;
+          exportsList.appendChild(li);
+        });
+      } else {
+        document.getElementById('exportHeader').style.display = 'none';
+        exportsList.style.display = 'none';
+      }
+    }
+
+    // Sidebar search filter engine
+    function filterFiles() {
+      const query = document.getElementById('fileSearch').value.toLowerCase();
+      const files = document.querySelectorAll('.tree-file');
+      const folders = document.querySelectorAll('.tree-node');
+
+      if (!query) {
+        // Reset view
+        files.forEach(f => {
+          f.style.display = 'flex';
+        });
+        document.querySelectorAll('.tree-children').forEach(c => {
+          c.classList.remove('open');
+        });
+        document.querySelectorAll('.tree-folder').forEach(fol => {
+          fol.classList.remove('open');
+        });
+        // Keep root backend and frontend open by default
+        const backFold = document.querySelector('.tree-folder');
+        if (backFold) {
+          backFold.classList.add('open');
+          backFold.nextElementSibling.classList.add('open');
+        }
+        return;
+      }
+
+      files.forEach(file => {
+        const fileName = file.innerText.toLowerCase();
+        const onClickAttr = file.getAttribute('onclick') || '';
+        if (fileName.includes(query) || onClickAttr.toLowerCase().includes(query)) {
+          file.style.display = 'flex';
+          
+          // Expand parent folders recursively
+          let parentNode = file.closest('.tree-children');
+          while (parentNode) {
+            parentNode.classList.add('open');
+            const folderHeader = parentNode.previousElementSibling;
+            if (folderHeader && folderHeader.classList.contains('tree-folder')) {
+              folderHeader.classList.add('open');
+            }
+            parentNode = parentNode.parentElement.closest('.tree-children');
+          }
+        } else {
+          file.style.display = 'none';
+        }
+      });
+    }
+
+    // Toggle API Details expansion
+    function toggleApiDetails(headerEl) {
+      const details = headerEl.nextElementSibling;
+      if (details) {
+        details.classList.toggle('open');
+      }
+    }
+  </script>
+</body>
+</html>
