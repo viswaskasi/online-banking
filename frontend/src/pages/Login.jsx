@@ -51,7 +51,7 @@ const Login = () => {
     
     setLoading(false);
     if (result.success) {
-      navigate('/dashboard');
+      navigate('/welcome');
     } else {
       setApiError(result.message);
     }

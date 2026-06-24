@@ -15,6 +15,7 @@ import Transactions from './pages/Transactions';
 import Transfer from './pages/Transfer';
 import DepositWithdraw from './pages/DepositWithdraw';
 import AdminDashboard from './pages/AdminDashboard';
+import WelcomeSplash from './pages/WelcomeSplash';
 
 // Route guards
 const PrivateRoute = ({ children }) => {
@@ -97,6 +98,14 @@ function AppContent() {
             />
 
             {/* Private user routes */}
+            <Route 
+              path="/welcome" 
+              element={
+                <PrivateRoute>
+                  <WelcomeSplash />
+                </PrivateRoute>
+              } 
+            />
             <Route 
               path="/dashboard" 
               element={
